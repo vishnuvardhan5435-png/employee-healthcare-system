@@ -34,14 +34,14 @@ class Handler(BaseHTTPRequestHandler):
         if not token:
             return self.page('<section class="login"><h2>Employee login</h2><p class="muted">Educational prototype — use fictional test credentials only. Do not enter real employee information.</p><form method="post" action="/login"><label>Employee ID <input name="employee" required></label><label>Password <input type="password" name="password" required></label><button>Sign in</button></form></section>')
         if p in ('/','/home'):
-            with connect() as db: count=db.execute('SELECT COUNT(*) FROM appointments WHERE employee=?',('VPA-TEST-1042',)).fetchone()[0]
-            body=f'<div class="hero"><small style="color:white">PORT EMPLOYEE WELLNESS · {datetime.date.today().isoformat()}</small><h2>Welcome, employee VPA-TEST-1042</h2><p>Manage your healthcare appointments in one place.</p></div><div class="grid"><div class="tile"><div class="metric">{len(DOCTORS)}</div>Sample specialists</div><div class="tile"><div class="metric">{count}</div>Saved appointments</div><div class="tile"><div class="metric">VPA-TEST-1042</div>Employee profile</div></div><h2 style="margin-top:28px">Quick services</h2><div class="grid">'+''.join(f'<div class="tile"><h3>{title}</h3><p>{desc}</p><a class="cta" href="{url}">Open service</a></div>' for title,desc,url in [('Doctors','Explore sample specialists and consultation times','/doctors'),('Book appointment','Choose a doctor and time','/book'),('Appointment history','Review saved bookings','/history'),('Medical records','View fictional wellness records','/records')])+'</div>'
+            with connect() as db: count=db.execute('SELECT COUNT(*) FROM appointments WHERE employee=?',('VPA1001',)).fetchone()[0]
+            body=f'<div class="hero"><small style="color:white">PORT EMPLOYEE WELLNESS · {datetime.date.today().isoformat()}</small><h2>Welcome, employee VPA1001</h2><p>Manage your healthcare appointments in one place.</p></div><div class="grid"><div class="tile"><div class="metric">{len(DOCTORS)}</div>Sample specialists</div><div class="tile"><div class="metric">{count}</div>Saved appointments</div><div class="tile"><div class="metric">VPA1001</div>Employee profile</div></div><h2 style="margin-top:28px">Quick services</h2><div class="grid">'+''.join(f'<div class="tile"><h3>{title}</h3><p>{desc}</p><a class="cta" href="{url}">Open service</a></div>' for title,desc,url in [('Doctors','Explore sample specialists and consultation times','/doctors'),('Book appointment','Choose a doctor and time','/book'),('Appointment history','Review saved bookings','/history'),('Medical records','View fictional wellness records','/records')])+'</div>'
         elif p=='/doctors': body='<h2>Doctors directory</h2><p class="muted">Fictional specialists for demonstration only.</p><div class="grid">'+''.join('<div class="tile"><div class="metric">✚</div><h3>'+escape(d.split(' — ')[0])+'</h3><p>'+escape(d.split(' — ')[1])+'</p><p>Sample consultation hours: 9 AM – 11 AM</p><a class="cta" href="/book?doctor='+k+'">Book appointment</a></div>' for k,d in DOCTORS.items())+'</div>'
         elif p=='/book': body='<h2>Book an appointment</h2><form method="post" action="/book"><input type="hidden" name="csrf" value="'+token+'"><label>Doctor <select name="doctor">'+''.join(f'<option value="{k}"'+(' selected' if parse_qs(urlparse(self.path).query).get('doctor',[''])[0]==k else '')+f'>{escape(v)}</option>' for k,v in DOCTORS.items())+'</select></label><label>Date <input type="date" name="day" min="'+datetime.date.today().isoformat()+'" required></label><label>Time <select name="slot"><option>09:00</option><option>10:00</option><option>11:00</option></select></label><button>Confirm appointment</button></form>'
         elif p=='/history':
-            with connect() as db: rows=db.execute('SELECT id,doctor,day,slot FROM appointments WHERE employee=? ORDER BY day,slot',('VPA-TEST-1042',)).fetchall()
+            with connect() as db: rows=db.execute('SELECT id,doctor,day,slot FROM appointments WHERE employee=? ORDER BY day,slot',('VPA1001',)).fetchall()
             body='<h2>Appointment history</h2>'+(''.join('<section>'+escape(' | '.join(r[1:]))+' <strong>Confirmed</strong><form method="post" action="/cancel"><input type="hidden" name="csrf" value="'+token+'"><input type="hidden" name="id" value="'+str(r[0])+'"><button>Cancel appointment</button></form></section>' for r in rows) or '<p>No appointments yet.</p>')
-        elif p=='/profile': body='<h2>Employee profile</h2><div class="tile"><h3>K. Ravi Kumar (fictional)</h3><p>Employee ID: VPA-TEST-1042</p><p>Department: Port Operations</p><p>Employment: Permanent (sample)</p></div>'
+        elif p=='/profile': body='<h2>Employee profile</h2><div class="tile"><h3>K. Ravi Kumar (fictional)</h3><p>Employee ID: VPA1001</p><p>Department: Port Operations</p><p>Employment: Permanent (sample)</p></div>'
         elif p=='/records': body='<h2>Sample medical records</h2><p>Fictional example: routine wellness visit — no real patient data.</p>'
         elif p=='/contact': body='<h2>Contact</h2><p>Demo healthcare help desk. No real contact information is collected.</p>'
         else: return self.page('<h2>Page not found</h2>',status=404)
@@ -51,13 +51,13 @@ class Handler(BaseHTTPRequestHandler):
         if n>8192: return self.page('Request too large',status=413)
         data=parse_qs(self.rfile.read(n).decode()); get=lambda k:data.get(k,[''])[0]
         if self.path=='/login':
-            if get('employee')!='VPA-TEST-1042' or get('password')!='PortHealth@2026': return self.page('Invalid demo credentials. <a href="/">Try again</a>',status=401)
+            if get('employee')!='VPA1001' or get('password')!='12345678': return self.page('Invalid demo credentials. <a href="/">Try again</a>',status=401)
             token=secrets.token_hex(24); SESSIONS[token]=True
             return self.redirect('/home',f'sid={token}; Path=/; HttpOnly; SameSite=Strict')
         token=self.session()
         if not token or get('csrf')!=token: return self.page('Access denied',status=403)
         if self.path=='/cancel':
-            with connect() as db: db.execute('DELETE FROM appointments WHERE id=? AND employee=?',(get('id'),'VPA-TEST-1042'))
+            with connect() as db: db.execute('DELETE FROM appointments WHERE id=? AND employee=?',(get('id'),'VPA1001'))
             return self.redirect('/history')
         if self.path!='/book': return self.page('Not found',status=404)
         doctor,day,slot=get('doctor'),get('day'),get('slot')
@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: valid=False
         if doctor not in DOCTORS or not valid or slot not in ('09:00','10:00','11:00'): return self.page('Invalid appointment details',status=400)
         try:
-            with connect() as db: db.execute('INSERT INTO appointments(employee,doctor,day,slot) VALUES(?,?,?,?)',('VPA-TEST-1042',DOCTORS[doctor],day,slot))
+            with connect() as db: db.execute('INSERT INTO appointments(employee,doctor,day,slot) VALUES(?,?,?,?)',('VPA1001',DOCTORS[doctor],day,slot))
         except sqlite3.IntegrityError: return self.page('Slot already booked. <a href="/book">Choose another</a>',status=409)
         self.page('<section><h2>Demo appointment saved successfully</h2><a href="/history">View appointment history</a></section>')
 if __name__=='__main__':
