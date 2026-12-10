@@ -18,7 +18,7 @@ class Handler(BaseHTTPRequestHandler):
         c=SimpleCookie(self.headers.get('Cookie','')); token=c.get('sid'); return token.value if token and token.value in SESSIONS else None
     def page(self, body, cookie=None, status=200):
         nav=''.join(f'<a href="{p}">{n}</a>' for p,n in [('/home','Home'),('/doctors','Doctors'),('/book','Book appointment'),('/history','Appointment history'),('/records','Medical records'),('/contact','Contact'),('/logout','Logout')]) if self.session() else ''
-        html=f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Employee Healthcare Management System</title><style>{CSS}</style></head><body><header><h1>Employee Healthcare Management System</h1><small style="color:white">Educational demo · fictional data only</small><nav>{nav}</nav></header><main>{body}</main></body></html>'
+        html=f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Employee Healthcare Management System</title><style>{CSS}</style></head><body><header><h1>Employee Healthcare Management System</h1><small style="color:white">Internship Project . Prototype only</small><nav>{nav}</nav></header><main>{body}</main></body></html>'
         self.send_response(status); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Cache-Control','no-store');
         if cookie: self.send_header('Set-Cookie',cookie)
         self.end_headers(); self.wfile.write(html.encode())
@@ -32,7 +32,7 @@ class Handler(BaseHTTPRequestHandler):
             if token: SESSIONS.pop(token,None)
             return self.redirect('/','sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict')
         if not token:
-            return self.page('<section><h2>Employee login</h2><p>Demo ID: EMP001 · Password: demo123</p><form method="post" action="/login"><label>Employee ID <input name="employee" required></label><label>Password <input type="password" name="password" required></label><button>Sign in</button></form></section>')
+            return self.page('<section><h2>Employee login</h2><form method="post" action="/login"><label>Employee ID <input name="employee" required></label><label>Password <input type="password" name="password" required></label><button>Sign in</button></form></section>')
         if p in ('/','/home'): body='<h2>Welcome, demo employee</h2><p>View doctors, schedule a demonstration appointment and check your appointment history.</p>'
         elif p=='/doctors': body='<h2>Available doctors (fictional)</h2>'+''.join('<section>'+escape(d)+'</section>' for d in DOCTORS.values())
         elif p=='/book': body='<h2>Book an appointment</h2><form method="post" action="/book"><input type="hidden" name="csrf" value="'+token+'"><label>Doctor <select name="doctor">'+''.join(f'<option value="{k}">{escape(v)}</option>' for k,v in DOCTORS.items())+'</select></label><label>Date <input type="date" name="day" min="'+datetime.date.today().isoformat()+'" required></label><label>Time <select name="slot"><option>09:00</option><option>10:00</option><option>11:00</option></select></label><button>Confirm appointment</button></form>'
